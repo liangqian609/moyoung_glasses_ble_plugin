@@ -5,6 +5,7 @@ import 'package:moyoung_glasses_ble_plugin/impl/moyoung_glasses_beans.dart';
 import 'event_manager.dart';
 import 'mac_address_cache.dart';
 import 'l10n/app_strings.dart';
+import 'ui/example_theme.dart';
 
 /// 智能眼镜扫描页面
 /// Smart Glasses Scan Page
@@ -213,10 +214,9 @@ class _GlassesScanPageState extends State<GlassesScanPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: ExamplePalette.canvas,
       appBar: AppBar(
         title: Text(AppStrings.smartGlassesTest),
-        backgroundColor: Colors.blue,
-        foregroundColor: Colors.white,
         actions: [
           if (_isScanning)
             const Padding(

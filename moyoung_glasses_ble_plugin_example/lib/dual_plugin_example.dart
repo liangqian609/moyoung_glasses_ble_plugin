@@ -8,6 +8,7 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:moyoung_ble_plugin/moyoung_ble.dart' as watch;
 import 'package:moyoung_glasses_ble_plugin/moyoung_glasses_ble.dart' as glasses;
 import 'package:permission_handler/permission_handler.dart';
+import 'ui/example_theme.dart';
 
 /// 双插件验证页：
 /// - 眼镜：只展示状态（连接动作仍在主页面）
@@ -463,6 +464,7 @@ class _DualPluginExampleState extends State<DualPluginExample> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: ExamplePalette.canvas,
       appBar: AppBar(
         title: const Text('双插件验证页'),
       ),

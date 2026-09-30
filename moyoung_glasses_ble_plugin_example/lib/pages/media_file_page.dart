@@ -14,6 +14,7 @@ import 'package:open_filex/open_filex.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_strings.dart';
 import '../utils/toast_util.dart';
+import '../ui/example_theme.dart';
 
 /// 媒体文件管理页面
 class MediaFilePage extends StatefulWidget {
@@ -55,12 +56,19 @@ class _MediaFilePageState extends State<MediaFilePage> {
   String? _targetSsid;
   String? _targetPassword;
 
+  // Wi-Fi 诊断 / 自愈（Android SDK 1.0.0 新增 API）
+  String _wifiTransport = ''; // 当前传输方式：P2P / AP / UNRESOLVED
+  bool? _wifiRadioEnabled; // 手机 Wi-Fi 射频是否开启
+  bool _isWifiDiagnosing = false;
+  bool _isWifiRecovering = false;
+
   // 流订阅
   StreamSubscription<Map<String, dynamic>>? _actionResultSubscription;
   StreamSubscription<Map<String, dynamic>>? _runningStatusSubscription;
   StreamSubscription<MediaFileBean>? _mediaFileSubscription;
   StreamSubscription<Map<String, dynamic>>? _mediaFileCountSubscription;
   StreamSubscription<String>? _liveUrlSubscription;
+  StreamSubscription<WifiEnableFailedBean>? _wifiEnableFailedSubscription;
 
   // 直播状态
   bool _isLiveActive = false;
@@ -178,6 +186,7 @@ class _MediaFilePageState extends State<MediaFilePage> {
     _mediaFileSubscription?.cancel();
     _mediaFileCountSubscription?.cancel();
     _liveUrlSubscription?.cancel();
+    _wifiEnableFailedSubscription?.cancel();
     _disposePlayer();
     _player?.dispose();
     super.dispose();
@@ -372,6 +381,7 @@ class _MediaFilePageState extends State<MediaFilePage> {
     _runningStatusSubscription?.cancel();
     _mediaFileSubscription?.cancel();
     _liveUrlSubscription?.cancel();
+    _wifiEnableFailedSubscription?.cancel();
 
     // 监听直播 URL（只保存，不自动播放，由用户点击开始直播触发）
     _liveUrlSubscription = widget.glassesPlugin.liveUrlEveStm.listen((url) {
@@ -381,6 +391,18 @@ class _MediaFilePageState extends State<MediaFilePage> {
           _liveUrl = url;
         });
       }
+    });
+
+    // 监听 Wi-Fi 开启失败（Android SDK 1.0.0：可区分本地作废与设备拒绝）
+    _wifiEnableFailedSubscription =
+        widget.glassesPlugin.wifiEnableFailedEveStm.listen((failure) {
+      final source = failure.isLocalAbort ? '本地作废' : '设备拒绝';
+      print('wifi_enable_failed: type=${failure.type}, code=${failure.code}, '
+          'message=${failure.message}, 判定=$source');
+      if (!mounted) return;
+      ToastUtil.showToast('Wi-Fi 开启失败($source): code=${failure.code}, ${failure.message}');
+    }, onError: (error) {
+      print('wifiEnableFailedEveStm 监听失败: $error');
     });
 
     // 监听操作结果
@@ -653,10 +675,12 @@ class _MediaFilePageState extends State<MediaFilePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: ExamplePalette.canvas,
       appBar: AppBar(
         title: Text(AppStrings.mediaFileManagement),
       ),
       body: ListView(
+        padding: const EdgeInsets.only(top: 4, bottom: 24),
         children: [
           _buildWifiStatusCard(),
           _buildFileStatsCard(),
@@ -769,6 +793,49 @@ class _MediaFilePageState extends State<MediaFilePage> {
                 ),
               ),
             ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _isWifiDiagnosing ? null : _runWifiDiagnostics,
+                    icon: _isWifiDiagnosing
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.monitor_heart_outlined, size: 18),
+                    label: const Text('Wi-Fi 诊断'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.teal[700],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _isWifiRecovering ? null : _recoverWifiTransport,
+                    icon: const Icon(Icons.healing_outlined, size: 18),
+                    label: const Text('重置传输状态'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.deepOrange[700],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (_wifiTransport.isNotEmpty || _wifiRadioEnabled != null) ...[
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '诊断: 射频=${_wifiRadioEnabled == null ? "-" : (_wifiRadioEnabled! ? "开" : "关")}, '
+                  '传输方式=${_wifiTransport.isEmpty ? "-" : _wifiTransport}',
+                  style: TextStyle(fontSize: 12, color: Colors.grey[700]),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -1491,6 +1558,72 @@ class _MediaFilePageState extends State<MediaFilePage> {
       ToastUtil.showToast(AppStrings.wifiDisabled);
     } catch (e) {
       ToastUtil.showToast('${AppStrings.disableWifiFailed}: $e');
+    }
+  }
+
+  /// Wi-Fi 诊断：读取手机射频状态与当前传输方式（Android SDK 1.0.0 新增 API）
+  /// iOS 上为降级默认值：射频 true、传输方式 UNRESOLVED
+  Future<void> _runWifiDiagnostics() async {
+    if (_isWifiDiagnosing) return;
+    setState(() => _isWifiDiagnosing = true);
+    try {
+      final radioEnabled = await widget.glassesPlugin.isWifiRadioEnabled();
+      final transport = await widget.glassesPlugin.getWifiTransport();
+      print('Wi-Fi 诊断: isWifiRadioEnabled=$radioEnabled, wifiTransport=$transport');
+      if (!mounted) return;
+      setState(() {
+        _wifiRadioEnabled = radioEnabled;
+        _wifiTransport = transport;
+      });
+      ToastUtil.showToast(
+          '射频=${radioEnabled ? "开" : "关"}, 传输方式=$transport');
+    } catch (e) {
+      print('Wi-Fi 诊断失败: $e');
+      ToastUtil.showToast('Wi-Fi 诊断失败: $e');
+    } finally {
+      if (mounted) setState(() => _isWifiDiagnosing = false);
+    }
+  }
+
+  /// 失配会话恢复序列（不可截断）
+  /// disableWifi -> resetWifiTransport -> enableWifi -> connectToDeviceWifi
+  /// resetWifiTransport 只清 SDK 内部状态、不下发指令（Android SDK 1.0.0 新增）
+  Future<void> _recoverWifiTransport() async {
+    if (_isWifiRecovering) return;
+    setState(() {
+      _isWifiRecovering = true;
+      _isWifiConnecting = true;
+      _wifiConnectionStatus = 'connecting';
+    });
+    try {
+      final wifiType = _isLiveMode ? 3 : 1;
+      print('恢复序列开始: wifiType=$wifiType');
+      await widget.glassesPlugin.disableWifi();
+      print('恢复序列[1/4]: disableWifi 完成');
+      await widget.glassesPlugin.resetWifiTransport();
+      print('恢复序列[2/4]: resetWifiTransport 完成（仅清状态，未下发指令）');
+      // 序列内已显式调用 connectToDeviceWifi，避免 runningStatus 自动连接重复触发
+      _pendingConnectAfterFileSync = false;
+      await widget.glassesPlugin.enableWifi(
+        wifiType: wifiType,
+        ssid: _targetSsid,
+        password: _targetPassword,
+      );
+      print('恢复序列[3/4]: enableWifi 完成');
+      await widget.glassesPlugin.connectToDeviceWifi();
+      print('恢复序列[4/4]: connectToDeviceWifi 已调用');
+      ToastUtil.showToast('已执行恢复序列，等待 Wi-Fi 连接结果');
+    } catch (e) {
+      print('恢复序列失败: $e');
+      if (mounted) {
+        setState(() {
+          _wifiConnectionStatus = 'disconnected';
+          _isWifiConnecting = false;
+        });
+      }
+      ToastUtil.showToast('恢复序列失败: $e');
+    } finally {
+      if (mounted) setState(() => _isWifiRecovering = false);
     }
   }
 

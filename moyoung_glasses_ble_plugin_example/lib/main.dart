@@ -24,6 +24,7 @@ import 'dual_plugin_example.dart';
 import 'utils/sdk_log_file_manager.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'ui/example_theme.dart';
 
 //region 数据类定义
 
@@ -746,6 +747,8 @@ class _MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: ExampleTheme.light(),
       navigatorKey: _navigatorKey,
       locale: _locale,
       localizationsDelegates: const [
@@ -761,13 +764,9 @@ class _MyAppState extends State<MyApp> {
         builder: (context) {
           _materialContext = context;
           return Scaffold(
-            backgroundColor: Colors.grey[100],
+            backgroundColor: ExamplePalette.canvas,
             appBar: AppBar(
-              title: Text(AppStrings.title,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.black,
-              elevation: 0,
+              title: Text(AppStrings.title),
               systemOverlayStyle: SystemUiOverlayStyle.dark,
               actions: [
                 PopupMenuButton<Locale>(
@@ -790,7 +789,7 @@ class _MyAppState extends State<MyApp> {
               onWillPop: () => exitAppWithDisconnect(),
               child: SafeArea(
                 child: ListView(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                   children: [
                     // 状态卡片
                     _buildStatusCard(),
@@ -849,50 +848,80 @@ class _MyAppState extends State<MyApp> {
   }
 
   Widget _buildStatusCard() {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    return Container(
+      decoration: BoxDecoration(
+        color: ExamplePalette.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: ExamplePalette.border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x120E2A43),
+            blurRadius: 18,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(Icons.info_outline, color: Colors.blue[600]),
-                const SizedBox(width: 8),
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: const BoxDecoration(
+                    color: ExamplePalette.primarySoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.visibility_outlined,
+                    color: ExamplePalette.primary,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 10),
                 Text(
                   AppStrings.deviceStatus,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    color: ExamplePalette.ink,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             _buildStatusRow(AppStrings.connectionState, _connectionStatus,
-                _isConnected ? Colors.green : Colors.red),
-            _buildStatusRow(AppStrings.batteryLevel, _batteryLevel, Colors.orange),
-            _buildStatusRow(AppStrings.firmwareVersion, _deviceVersion, Colors.blue),
+                _isConnected ? ExamplePalette.success : ExamplePalette.danger),
+            _buildStatusRow(
+                AppStrings.batteryLevel, _batteryLevel, ExamplePalette.warning),
+            _buildStatusRow(
+                AppStrings.firmwareVersion, _deviceVersion, ExamplePalette.primary),
             // 显示设备名称和 MAC 地址
             if (_cachedDeviceName != null && _cachedMacAddress != null) ...[
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.grey[100],
+                  color: ExamplePalette.canvas,
                   borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: ExamplePalette.border),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.devices, size: 16, color: Colors.grey[600]),
+                        const Icon(Icons.devices_outlined,
+                            size: 16, color: ExamplePalette.muted),
                         const SizedBox(width: 4),
                         Text(
                           AppStrings.connectedDevice,
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey[600],
+                            color: ExamplePalette.muted,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -910,7 +939,7 @@ class _MyAppState extends State<MyApp> {
                       _cachedMacAddress!,
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.grey[600],
+                        color: ExamplePalette.muted,
                       ),
                     ),
                   ],
@@ -1933,18 +1962,19 @@ class _MyAppState extends State<MyApp> {
   
   Widget _buildStatusRow(String label, String value, Color color) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(fontSize: 14, color: Colors.grey)),
+          Text(label,
+              style: const TextStyle(fontSize: 14, color: ExamplePalette.muted)),
+          const SizedBox(width: 16),
           Expanded(
             child: Text(
               value,
               textAlign: TextAlign.right,
               overflow: TextOverflow.ellipsis,
               maxLines: 2,
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: color),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: color),
             ),
           ),
         ],
@@ -1957,25 +1987,40 @@ class _MyAppState extends State<MyApp> {
     required IconData icon,
     required List<Widget> children,
   }) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    return Container(
+      decoration: BoxDecoration(
+        color: ExamplePalette.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: ExamplePalette.border),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(icon, color: Colors.blue[600]),
-                const SizedBox(width: 8),
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: const BoxDecoration(
+                    color: ExamplePalette.primarySoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, color: ExamplePalette.primary, size: 20),
+                ),
+                const SizedBox(width: 10),
                 Text(
                   title,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    color: ExamplePalette.ink,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             ...children,
           ],
         ),
@@ -1992,21 +2037,37 @@ class _MyAppState extends State<MyApp> {
     bool enabled = true,
   }) {
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 4),
+      margin: const EdgeInsets.symmetric(vertical: 5),
       child: Material(
-        color: enabled ? Colors.white : Colors.grey[100],
-        borderRadius: BorderRadius.circular(8),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+        color: enabled ? ExamplePalette.surface : ExamplePalette.canvas,
+        borderRadius: BorderRadius.circular(14),
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+                color: enabled ? ExamplePalette.border : const Color(0xFFE5EDF3)),
+          ),
+          child: InkWell(
+          borderRadius: BorderRadius.circular(14),
           onTap: enabled ? onPressed : null,
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
             child: Row(
               children: [
-                Icon(
-                  icon,
-                  color: enabled ? Colors.blue[600] : Colors.grey,
-                  size: 24,
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: enabled
+                        ? ExamplePalette.primarySoft
+                        : const Color(0xFFE8EEF3),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Icon(icon,
+                      color: enabled
+                          ? ExamplePalette.primary
+                          : ExamplePalette.disabled,
+                      size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -2017,8 +2078,8 @@ class _MyAppState extends State<MyApp> {
                         title,
                         style: TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                          color: enabled ? Colors.black87 : Colors.grey,
+                          fontWeight: FontWeight.w600,
+                          color: enabled ? ExamplePalette.ink : ExamplePalette.disabled,
                         ),
                       ),
                       if (subtitle != null)
@@ -2026,7 +2087,9 @@ class _MyAppState extends State<MyApp> {
                           subtitle,
                           style: TextStyle(
                             fontSize: 12,
-                            color: enabled ? Colors.grey[600] : Colors.grey,
+                            color: enabled
+                                ? ExamplePalette.muted
+                                : ExamplePalette.disabled,
                           ),
                         ),
                     ],
@@ -2034,11 +2097,12 @@ class _MyAppState extends State<MyApp> {
                 ),
                 Icon(
                   Icons.chevron_right,
-                  color: enabled ? Colors.grey[400] : Colors.grey[300],
+                  color: enabled ? ExamplePalette.muted : ExamplePalette.disabled,
                 ),
               ],
             ),
           ),
+        ),
         ),
       ),
     );

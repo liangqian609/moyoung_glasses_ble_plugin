@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:moyoung_glasses_ble_plugin/moyoung_glasses_ble.dart';
 import '../l10n/app_strings.dart';
 import '../utils/toast_util.dart';
+import '../ui/example_theme.dart';
 
 /// 版本信息 & OTA 升级页面
 class VersionOtaPage extends StatefulWidget {
@@ -99,10 +100,9 @@ class _VersionOtaPageState extends State<VersionOtaPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: ExamplePalette.canvas,
       appBar: AppBar(
         title: Text(AppStrings.versionInfo),
-        backgroundColor: Colors.blue[600],
-        foregroundColor: Colors.white,
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -320,25 +320,40 @@ class _VersionOtaPageState extends State<VersionOtaPage> {
     required IconData icon,
     required List<Widget> children,
   }) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    return Container(
+      decoration: BoxDecoration(
+        color: ExamplePalette.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: ExamplePalette.border),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(icon, color: Colors.blue[600]),
-                const SizedBox(width: 8),
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: const BoxDecoration(
+                    color: ExamplePalette.primarySoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, color: ExamplePalette.primary, size: 20),
+                ),
+                const SizedBox(width: 10),
                 Text(
                   title,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    color: ExamplePalette.ink,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             ...children,
           ],
         ),

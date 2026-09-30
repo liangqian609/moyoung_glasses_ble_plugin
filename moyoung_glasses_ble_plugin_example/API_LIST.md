@@ -1,5 +1,5 @@
 # MoYoung Glasses Flutter SDK API 列表 / API List
-# Version: 1.3.6
+# Version: 1.3.7
 
 ## 概述 / Overview
 
@@ -86,6 +86,10 @@ MoYoung Glasses Flutter SDK is a unified Flutter plugin that wraps the native An
 | `disableWifi` | Future<void> | 关闭Wi-Fi / Disable Wi-Fi | 无 / None | 无 / None |
 | `connectToDeviceWifi` | Future<void> | 连接设备Wi-Fi / Connect device Wi-Fi | 无 / None | 无 / None |
 | `actionResultEveStm` | Stream<Map<String, dynamic>> | Wi-Fi操作结果事件流 / Wi-Fi action result event stream | 无 / None | Stream: 操作结果 / Stream: Action results |
+| `isWifiRadioEnabled` | Future<bool> | 判断手机Wi-Fi射频是否开启（Android SDK 1.0.0新增） / Check whether the phone Wi-Fi radio is enabled (added in Android SDK 1.0.0) | 无 / None | bool: 是否开启 / Whether enabled |
+| `getWifiTransport` | Future<String> | 查询当前Wi-Fi传输方式（Android SDK 1.0.0新增） / Get current Wi-Fi transport (added in Android SDK 1.0.0) | 无 / None | String: UNRESOLVED / P2P / AP |
+| `resetWifiTransport` | Future<void> | 清除SDK内部Wi-Fi传输状态，不下发任何指令（Android SDK 1.0.0新增） / Reset internal Wi-Fi transport state without sending any command (added in Android SDK 1.0.0) | 无 / None | 无 / None |
+| `wifiEnableFailedEveStm` | Stream<WifiEnableFailedBean> | Wi-Fi开启失败事件流（Android SDK 1.0.0新增） / Wi-Fi enable failed event stream (added in Android SDK 1.0.0) | 无 / None | Stream: type/code/message；code<0 表示本地作废 / Stream: type/code/message; code<0 means locally aborted |
 
 ### 10. 音频控制 / Audio Control
 
