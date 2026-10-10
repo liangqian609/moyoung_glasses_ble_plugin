@@ -294,31 +294,38 @@ class _MediaFilePageState extends State<MediaFilePage> {
       final failCount = result['failCount'] is int
           ? result['failCount'] as int
           : (estimatedFileCount - successCount);
+      final downloadSucceeded = result['success'] == true;
+      final displayFailCount = !downloadSucceeded && failCount == 0
+          ? (estimatedFileCount - successCount).clamp(1, estimatedFileCount)
+          : failCount;
       final message = (result['message'] ?? '').toString();
       final nativeSessionId = (result['debugSessionId'] ?? '').toString();
 
       if (!mounted) return;
       setState(() {
-        _downloadProgress = 1.0;
+        _downloadProgress = downloadSucceeded
+            ? 1.0
+            : (successCount / estimatedFileCount).clamp(0.0, 1.0);
         _selectedFiles.clear();
       });
 
       print(
           '下载结果返回: uiSession=$_activeDownloadDebugSessionId, nativeSession=$nativeSessionId, '
-          'successCount=$successCount, failCount=$failCount, message=$message, rawResult=$result');
+          'success=$downloadSucceeded, successCount=$successCount, failCount=$displayFailCount, '
+          'message=$message, rawResult=$result');
 
       await _loadLocalDownloadedFiles();
       // 下载后延迟查询，给 SDK 内部删除设备端文件留出时间
       await Future.delayed(const Duration(seconds: 2));
       await _queryBleFileCount(reason: 'post_download_delay');
 
-      if (failCount == 0) {
+      if (downloadSucceeded && displayFailCount == 0) {
         ToastUtil.showToast(AppStrings.downloadCompletedCount(successCount));
       } else {
         print(
-            '下载有失败项: successCount=$successCount, failCount=$failCount, message=$message');
+            '下载有失败项: successCount=$successCount, failCount=$displayFailCount, message=$message');
         ToastUtil.showToast(AppStrings.downloadCompletedWithFailure(
-            successCount, failCount, message));
+            successCount, displayFailCount, message));
       }
 
       // 下载完成后重置 Wi-Fi 和文件同步状态
@@ -481,18 +488,24 @@ class _MediaFilePageState extends State<MediaFilePage> {
         final int current = (data['current'] as num?)?.toInt() ?? 0;
         final int total = (data['total'] as num?)?.toInt() ?? 0;
         final String stage = (data['stage'] ?? '').toString();
+        final int fileProgress = (data['fileProgress'] as num?)?.toInt() ?? -1;
         final String nativeSessionId =
             (data['debugSessionId'] ?? '').toString();
+        final double progressValue = stage == 'downloading' && fileProgress >= 0
+            ? (fileProgress / 100).clamp(0.0, 1.0)
+            : total > 0
+                ? (current / total).clamp(0.0, 1.0)
+                : 0.0;
 
         if (mounted && total > 0) {
           setState(() {
-            _downloadProgress = (current / total).clamp(0.0, 1.0);
+            _downloadProgress = progressValue;
           });
         }
 
         print(
             '下载进度事件: uiSession=$_activeDownloadDebugSessionId, nativeSession=$nativeSessionId, '
-            'stage=$stage, current=$current, total=$total');
+            'stage=$stage, current=$current, total=$total, fileProgress=$fileProgress');
 
         if (stage == 'completed') {
           print(

@@ -1,5 +1,5 @@
 # MoYoung Glasses Flutter SDK API 列表 / API List
-# Version: 1.3.7
+# Version: 1.3.8
 
 ## 概述 / Overview
 
@@ -115,12 +115,12 @@ MoYoung Glasses Flutter SDK is a unified Flutter plugin that wraps the native An
 |-----|------|------|------|--------|
 | `getFileCount` | Future<void> | 查询文件数量 / Query file count | 无 / None | 无 / None |
 | `getFileSyncType` | Future<int> | 查询文件同步方式 / Query file sync type | 无 / None | int: 同步方式 / Sync type |
-| `downloadMediaFilesToDir` | Future<Map<String, dynamic>> | 下载媒体文件到指定目录 / Download media files to specified directory | String targetDir: 目标目录 / Target directory | Map: 下载结果 / Download result |
+| `downloadMediaFilesToDir` | Future<Map<String, dynamic>> | 下载媒体文件到指定目录 / Download media files to specified directory | String targetDir: 目标目录 / Target directory | Map: `success`、`partial`、`successCount`、`failCount`、`downloadedFiles`、`failedFiles`、`errorCode` / Download result fields |
 | `setFileSyncModeEnter` | Future<bool> | 进入文件同步模式 / Enter file sync mode | int wifiCtrl: Wi-Fi控制类型 / Wi-Fi control type | bool: 是否成功 / Whether successful |
 | `setFileSyncModeExit` | Future<bool> | 退出文件同步模式 / Exit file sync mode | 无 / None | bool: 是否成功 / Whether successful |
 | `fileBaseUrlEveStm` | Stream<String> | 文件BaseUrl事件流 / File BaseUrl event stream | 无 / None | Stream: BaseUrl变化 / Stream: BaseUrl changes |
 | `mediaFileCountEveStm` | Stream<Map<String, dynamic>> | 媒体文件数量事件流 / Media file count event stream | 无 / None | Stream: 文件数量 / Stream: File count |
-| `mediaDownloadProgress` | Stream<Map<String, dynamic>> | 媒体下载进度事件流 / Media download progress event stream | 无 / None | Stream: 下载进度 / Stream: Download progress |
+| `mediaDownloadProgress` | Stream<Map<String, dynamic>> | 媒体下载进度事件流 / Media download progress event stream | 无 / None | Stream: `stage`、`current`、`total`、`fileProgress`；iOS 可能额外提供 `fileName` / Download progress fields; iOS may additionally provide `fileName` |
 
 ### 13. 音频录制 / Audio Recording
 
@@ -209,4 +209,4 @@ MoYoung Glasses Flutter SDK is a unified Flutter plugin that wraps the native An
 4. OTA升级功能需要特定固件支持 / OTA upgrade requires specific firmware support
 5. iOS和Android部分功能可能有差异，请参考平台特定说明 / Some features may differ between iOS and Android, please refer to platform-specific documentation
 6. 佩戴检测功能仅支持iOS / Wear detection feature is iOS only
-7. 文件下载结果通过 `mediaDownloadProgress` 事件流返回 / File download results are returned via `mediaDownloadProgress` event stream
+7. 文件下载结果通过 `downloadMediaFilesToDir` 返回；过程中通过 `mediaDownloadProgress` 事件流返回进度。`downloading` 阶段优先使用 `fileProgress`，`current/total` 表示文件数量 / The final file download result is returned by `downloadMediaFilesToDir`; progress is emitted through `mediaDownloadProgress`. During `downloading`, prefer `fileProgress`; `current/total` represents file counts
