@@ -1,5 +1,5 @@
 # MoYoung Glasses Flutter SDK API 列表 / API List
-# Version: 1.3.8
+# Version: 1.4.0
 
 ## 概述 / Overview
 
